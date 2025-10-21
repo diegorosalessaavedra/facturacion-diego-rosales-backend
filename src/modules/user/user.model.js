@@ -34,10 +34,11 @@ const User = db.define('users', {
   },
   role: {
     type: DataTypes.ENUM(
-      'ADMINISTRADOR',
       'VENDEDOR',
-      'COMPRADOR',
       'COMPRADOR/VENDEDOR',
+      'CONTADOR',
+      'GERENTE',
+      'PRACTICANTE CONTABLE',
       'RRHH'
     ),
     allowNull: false,
