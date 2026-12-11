@@ -94,29 +94,43 @@ export const login = catchAsync(async (req, res, next) => {
   });
 });
 
-export const update = catchAsync(async (req, res) => {
+export const update = catchAsync(async (req, res, next) => {
   const { user } = req;
-  const { nombre, dni, celular, newPassword, role } = req.body;
+  const { nombre, dni, correo, celular, newPassword, role } = req.body;
 
-  if (newPassword.length > 3) {
-    const salt = await bcrypt.genSalt(12);
-    const encryptedPassword = await bcrypt.hash(newPassword, salt);
+  // Validar si el correo ya existe en otro usuario
+  if (correo && correo !== user.correo) {
+    const correoExistente = await User.findOne({
+      where: {
+        correo,
+        id: { [Op.ne]: user.id },
+      },
+    });
 
-    await user.update({
-      nombre,
-      dni,
-      celular,
-      password: encryptedPassword,
-      role,
-    });
-  } else {
-    await user.update({
-      nombre,
-      dni,
-      celular,
-      role,
-    });
+    if (correoExistente) {
+      return next(
+        new AppError(
+          'El correo ya se encuentra registrado en otro usuario',
+          400,
+        ),
+      );
+    }
   }
+
+  const datosActualizar = {
+    nombre,
+    dni,
+    correo,
+    celular,
+    role,
+  };
+
+  if (newPassword && newPassword.length > 3) {
+    const salt = await bcrypt.genSalt(12);
+    datosActualizar.password = await bcrypt.hash(newPassword, salt);
+  }
+
+  await user.update(datosActualizar);
 
   return res.status(200).json({
     status: 'success',
